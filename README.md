@@ -30,7 +30,7 @@ Including an example of how to use your role (for instance, with variables passe
 License
 -------
 
-BSD
+[LGPLv3](https://www.gnu.org/licenses/lgpl-3.0.html)
 
 Author Information
 ------------------
