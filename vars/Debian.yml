@@ -1,0 +1,9 @@
+---
+
+template_extra_install_script: |
+  apt update
+  apt install -y open-vm-tools efibootmgr
+  sed -i 's/# fr_FR.UTF-8 UTF-8/fr_FR.UTF-8 UTF-8/g' /etc/locale.gen
+  locale-gen
+  grub-install /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0
+  update-grub

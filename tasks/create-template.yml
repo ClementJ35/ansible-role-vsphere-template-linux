@@ -1,0 +1,300 @@
+---
+- name: VM creation with auto-boot & config cloud-init
+  delegate_to: localhost
+  community.vmware.vmware_guest:
+    advanced_settings:
+      - key: guestinfo.metadata
+        value: '{{ cloud_init_metadata | b64encode }}'
+      - key: guestinfo.metadata.encoding
+        value: base64
+      - key: guestinfo.userdata
+        value: '{{ cloud_init_userdata | b64encode }}'
+      - key: guestinfo.userdata.encoding
+        value: base64
+      - key: efi.quickBoot.enabled
+        value: false
+
+    cdrom:
+      - controller_number: 1
+        unit_number: 0
+        iso_path: '{{ vsphere_template_linux_vm_iso_path }}'
+        type: iso
+
+    cluster: '{{ vsphere_template_linux_vm_cluster }}'
+    datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+    datastore: '{{ vsphere_template_linux_vm_datastore }}'
+    disk:
+      - controller_number: 0
+        unit_number: 0
+        controller_type: paravirtual
+        size: 500mb
+        type: thin
+      - controller_number: 0
+        unit_number: 1
+        controller_type: paravirtual
+        size: 10gb
+        type: thin
+      - controller_number: 0
+        unit_number: 2
+        controller_type: paravirtual
+        size: 15gb
+        type: thin
+      - controller_number: 0
+        unit_number: 3
+        controller_type: paravirtual
+        size: 2gb
+        type: thin
+
+    folder: '{{ vsphere_template_linux_vm_folder }}'
+    guest_id: other6xLinux64Guest
+    hardware:
+      boot_firmware: efi
+      memory_mb: 8192
+      num_cpus: 6
+
+    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+    name: '{{ _temp_name }}'
+    networks:
+      - connected: true
+        start_connected: true
+        name: '{{ vsphere_template_linux_vm_network_name }}'
+
+    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+    state: present
+    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+    wait_for_ip_address: true
+  tags:
+    - creation
+
+- name: Transfer partionning scheme file for EFI
+  ansible.builtin.copy:
+    content: |
+      label: gpt
+      device: /dev/sda
+      unit: sectors
+      first-lba: 2048
+      last-lba: 1023966
+      sector-size: 512
+
+      /dev/sda1 : start=        2048, size=     1019904, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B
+    mode: '0755'
+    dest: /tmp/sfdisk.sda
+
+- name: Ignore kernel related packages
+  community.general.ini_file:
+    path: /etc/pacman.conf
+    section: options
+    option: IgnorePkg
+    value: linux*
+    mode: '0755'
+  tags:
+    - pacman.conf
+
+- name: Install depedencies for qcow2 handling
+  ansible.builtin.command:
+    cmd: '{{ item }}'
+  loop:
+    - mount -o remount,size=4G /run/archiso/cowspace
+    - pacman-key --init
+    - pacman-key --populate archlinux
+    - pacman -Suy --noconfirm
+    - pacman -S libguestfs --noconfirm
+
+- name: Execute partitionning script
+  ansible.builtin.shell:
+    cmd: |
+      #!/bin/bash
+      set -o pipefail
+
+      # Partitionnement, on désactive orphan_file car pas supporté sur les RHEL
+      sfdisk /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0 < /tmp/sfdisk.sda
+      mkfs.ext4 -O ^orphan_file -L "/" /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:1:0
+      mkfs.ext4 -O ^orphan_file -L "/var" /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:2:0
+      mkswap /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:3:0
+      mkfs.fat -F 32 -n efi /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0-part1
+
+      # Montage
+      mount /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:1:0 /mnt
+      mkdir -p /mnt/boot/efi /mnt/etc /mnt/var
+      mount /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0-part1 /mnt/boot/efi
+      mount /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:2:0 /mnt/var
+      swapon /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:3:0
+  register: debug
+
+# - name: Debug
+#   ansible.builtin.debug:
+#     var: debug
+
+- name: Download qcow2 image
+  ansible.builtin.get_url:
+    url: '{{ _template_dict.image_url }}'
+    dest: '/tmp/{{ _os }}.qcow2'
+    validate_certs: '{{ _template_dict.image_url_validate_certs | default(true) }}'
+    url_username: '{{ _template_dict.image_url_username | default(None) }}'
+    url_password: '{{ _template_dict.image_url_password | default(None) }}'
+    mode: '0755'
+
+- name: Uncompress qcow2 to the filesystem
+  ansible.builtin.shell:
+    cmd: 'set -o pipefail && virt-tar-out -a /tmp/{{ _os }}.qcow2 / - | tar -xv -C /mnt/'
+  tags:
+    - unpack
+
+- name: Transfer boot configuration script file
+  ansible.builtin.copy:
+    content: |
+      #!/bin/bash
+      set -o pipefail
+      export PATH=$PATH:/usr/sbin
+      root_uuid=$(blkid $(blkid --label /) | awk -F' ' '{print $3};' | tr -d \")
+      sed -i "s/^.*GRUB_CMDLINE_LINUX=.*/GRUB_CMDLINE_LINUX=\"root=${root_uuid}\"/" /etc/default/grub
+      sed -i "/GRUB_TERMINAL=/d" /etc/default/grub
+      sed -i "/GRUB_SERIAL_COMMAND=/d" /etc/default/grub
+
+      cloud-init clean --logs
+
+      {{ template_extra_install_script }}
+
+    mode: '0755'
+    dest: /tmp/script-debootstrap.sh
+
+- name: Boot configuration
+  ansible.builtin.shell:
+    cmd: '{{ item }}'
+  loop:
+    - genfstab -U /mnt > /mnt/etc/fstab
+    - cp /tmp/script-debootstrap.sh /mnt/root/script-debootstrap.sh
+    - arch-chroot /mnt /root/script-debootstrap.sh
+    - rm /mnt/root/script-debootstrap.sh
+  tags:
+    - debootstrap
+  register: debug
+
+# - name: Debug
+#   ansible.builtin.debug:
+#     var: debug
+
+- name: Shutdown VM
+  delegate_to: localhost
+  community.vmware.vmware_guest_powerstate:
+    datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+    name: '{{ _temp_name }}'
+    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+    state: shutdown-guest
+    state_change_timeout: 200
+    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+
+- name: Cleaning before templating
+  delegate_to: localhost
+  community.vmware.vmware_guest:
+    datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+    name: '{{ _temp_name }}'
+    guest_id: '{{ _template_dict.guest_id }}'
+    cdrom:
+      - controller_number: 1
+        unit_number: 0
+        state: absent
+        type: none
+    hardware:
+      memory_mb: 2048
+      num_cpus: 2
+
+- name: Templating
+  delegate_to: localhost
+  community.vmware.vmware_guest:
+    datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+    name: '{{ _temp_name }}'
+    is_template: true
+  register: template_infos
+
+- name: Tests template
+  tags:
+    - testing
+  block:
+    - name: Deploy from new templare
+      delegate_to: localhost
+      community.vmware.vmware_guest:
+        advanced_settings:
+          - key: guestinfo.metadata
+            value: '{{ cloud_init_metadata | b64encode }}'
+          - key: guestinfo.metadata.encoding
+            value: base64
+          - key: guestinfo.userdata
+            value: '{{ cloud_init_userdata | b64encode }}'
+          - key: guestinfo.userdata.encoding
+            value: base64
+          - key: efi.quickBoot.enabled
+            value: false
+        cluster: VPLEX-MetroCluster
+        datastore: VPLEX-HRM-Hybrid
+        datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+        hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+        username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+        password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+        name: '{{ inventory_hostname_short }}-test'
+        template: /Ville de Rennes/vm/Templates et Masters/{{ _temp_name }}
+        state: poweredon
+        folder: Templates et Masters
+        wait_for_ip_address: true
+
+    - name: Gathering facts
+      ansible.builtin.gather_facts:
+
+    - name: Play tests tasks
+      ansible.builtin.include_tasks:
+        file: '{{ vsphere_template_linux_test_tasks_file }}'
+        apply: '{{ vsphere_template_linux_test_tasks_apply }}'
+
+    - name: Shutdown test VM
+      delegate_to: localhost
+      community.vmware.vmware_guest_powerstate:
+        datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+        hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+        name: '{{ inventory_hostname_short }}-test'
+        password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+        state: shutdown-guest
+        state_change_timeout: 200
+        username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+
+    - name: Delete test VM
+      delegate_to: localhost
+      community.vmware.vmware_guest:
+        datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+        hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+        username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+        password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+        name: '{{ inventory_hostname_short }}-test'
+        state: absent
+        state_change_timeout: 200
+
+- name: Delete old template
+  delegate_to: localhost
+  community.vmware.vmware_guest:
+    datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+    name: '{{ inventory_hostname_short }}'
+    state: absent
+    state_change_timeout: 200
+  tags:
+    - fin
+
+- name: Rename test template to current
+  community.vmware.vmware_guest:
+    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+    name: '{{ inventory_hostname_short }}'
+    uuid: '{{ template_infos.instance.hw_product_uuid }}'
+    is_template: true
+  delegate_to: localhost
+  tags:
+    - fin

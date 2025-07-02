@@ -1,0 +1,8 @@
+---
+
+template_extra_install_script: |
+  dnf install open-vm-tools grub2-efi-x64-modules
+  localectl set-locale LANG=fr_FR.UTF-8
+  grub2-install /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0 --force
+  grub-mkfconfig -o /boot/grub/grub.cfg
+  systemctl enable sshd

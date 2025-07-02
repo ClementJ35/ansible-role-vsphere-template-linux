@@ -1,0 +1,95 @@
+---
+
+- name: Login on console.redhat.com
+  ansible.builtin.uri:
+    method: POST
+    url: https://sso.redhat.com/auth/realms/redhat-external/protocol/openid-connect/token
+    body:
+      grant_type: 'refresh_token'
+      client_id: 'rhsm-api'
+      refresh_token: '{{ vsphere_template_linux_redhat_refresh_token }}'
+    body_format: form-urlencoded
+    validate_certs: false
+  register: auth_token
+
+- name: Extract the access token from the response
+  ansible.builtin.set_fact:
+    access_token: "{{ auth_token.json.access_token }}"
+
+- name: Create a new image build using Red Hat Image Builder API
+  ansible.builtin.uri:
+    url: "{{ vsphere_template_linux_redhat_image_builder_api_url }}/compose"
+    method: POST
+    headers:
+      Content-Type: application/json
+      Authorization: "Bearer {{ access_token }}"
+    validate_certs: false
+    status_code: 201
+    body_format: json
+    body: |
+      {
+        "client_id": "api",
+        "customizations": {
+          "hostname": "{{ _template_dict.image_builder_distribution_name }}-template",
+          "kernel": {
+            "name": "kernel"
+          },
+          "locale": {
+            "keyboard": "{{ vsphere_template_linux_redhat_image_builder_keyboard }}",
+            "languages": [
+              "{{ vsphere_template_linux_redhat_image_builder_language }}"
+            ]
+          },
+          "packages": [
+            "cloud-init"
+          ],
+          "timezone": {
+            "timezone": "{{ vsphere_template_linux_redhat_image_builder_timezone }}"
+          }
+        },
+        "distribution": "{{ _template_dict.image_builder_distribution_name }}",
+        "image_description": "Standard {{ _template_dict.image_builder_distribution_name }}",
+        "image_name": "{{ _template_dict.image_builder_distribution_name }}-x86_64",
+        "image_requests": [
+          {
+            "architecture": "x86_64",
+            "image_type": "guest-image",
+            "upload_request": {
+              "options": {},
+              "type": "aws.s3"
+            }
+          }
+        ]
+      }
+  register: image_build_response
+
+- name: Wait for the image build to complete
+  ansible.builtin.uri:
+    url: "{{ vsphere_template_linux_redhat_image_builder_api_url }}/composes/{{ image_build_response.json.id }}"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ access_token }}"
+    validate_certs: false
+  register: build_status
+  until: "'success' in build_status.json.image_status.status"
+  retries: 100
+  delay: 10
+
+- name: Download the image from Red Hat Image Builder API
+  ansible.builtin.get_url:
+    url: "{{ build_status.json.image_status.upload_status.options.url }}"
+    dest: '{{ vsphere_template_linux_image_builder_temp_folder }}/{{ _os }}.qcow2'
+    validate_certs: false
+    mode: '0755'
+  register: download_result
+
+- name: Copy the image to vSphere datastore
+  community.vmware.vsphere_copy:
+    datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+    datastore: '{{ vsphere_template_linux_vmware_datastore_image }}'
+    src: '{{ vsphere_template_linux_image_builder_temp_folder }}/{{ _os }}.qcow2'
+    path: '{{ vsphere_template_linux_vmware_image_folder}}/{{ _os }}.qcow2'
+  delegate_to: localhost
