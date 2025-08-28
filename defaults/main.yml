@@ -42,10 +42,17 @@ vsphere_template_linux_cloud_init_metadata_network: |
     - type: nameserver
       address: {{ vsphere_template_linux_template_network_dns_servers }}
 
+vsphere_template_linux_cloud_init_metadata_write_files: |
+  # Example with a dummy file
+  - path: /etc/dummy.conf
+    content: |
+      I'm a dummy file from vsphere_template_linux_cloud_init_metadata_write_files
+
 vsphere_template_linux_cloud_init_metadata: |
   #cloud-config
   network: {{ cloud_init_metadata_network | b64encode }}
   network.encoding: base64
+  write_files: {{ vsphere_template_linux_cloud_init_metadata_write_files }}
 
 
 ## Placeholders for cloud-init userdata
@@ -87,19 +94,14 @@ vsphere_template_linux_cloud_init_userdata: |
     - rm /etc/systemd/system/getty@tty1.service.d/autologin.conf
     - systemctl daemon-reload
 
-  write_files:
-    - path: /etc/systemd/resolved.conf.d/custom.conf
-      content: |
-        [Resolve]
-        DNS=10.1.241.122 172.16.254.240 10.1.2.215
-        Domains=mutu.local
   runcmd:
     - systemctl restart systemd-resolved
 
 # Template definition
 ## Default to a Debian13, customize per inventory machine
 vsphere_template_linux_OS_family: Debian
-vsphere_template_linux_OS_version: 13
+vsphere_template_linux_OS_version: trixie
+vsphere_template_linux_package_http_proxy: None
 
 
 # Test tasks
@@ -107,9 +109,9 @@ vsphere_template_linux_OS_version: 13
 vsphere_template_linux_test_tasks_file: ''
 vsphere_template_linux_test_tasks_apply: None
 
-# Partitionning scheme
-## Handle all partitionning, finally all mounted in /mnt and swapped on
-vsphere_template_linux_partitionning_scheme: |
+# partitioning scheme
+## Handle all partitioning, finally all mounted in /mnt and swapped on
+vsphere_template_linux_partitioning_scheme: |
   #!/bin/bash
   set -o pipefail
 
@@ -126,3 +128,40 @@ vsphere_template_linux_partitionning_scheme: |
   mount /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0-part1 /mnt/boot/efi
   mount /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:2:0 /mnt/var
   swapon /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:3:0
+
+# Debian
+## dpkg configuration
+vsphere_template_linux_debian_dpkg_configuration: |
+  # Keyboard-configuration, here for a french layout
+  keyboard-configuration	keyboard-configuration/altgr	select	The default for the keyboard layout
+  keyboard-configuration	keyboard-configuration/compose	select	No compose key
+  keyboard-configuration	keyboard-configuration/ctrl_alt_bksp	boolean	false
+  keyboard-configuration	keyboard-configuration/layout	select	French
+  keyboard-configuration	keyboard-configuration/layoutcode	string	fr
+  keyboard-configuration	keyboard-configuration/model	select	Generic 105-key PC
+  keyboard-configuration	keyboard-configuration/modelcode	string	pc105
+  keyboard-configuration	keyboard-configuration/optionscode	string	
+  keyboard-configuration	keyboard-configuration/store_defaults_in_debconf_db	boolean	true
+  keyboard-configuration	keyboard-configuration/switch	select	No temporary switch
+  keyboard-configuration	keyboard-configuration/toggle	select	No toggling
+  keyboard-configuration	keyboard-configuration/unsupported_config_layout	boolean	true
+  keyboard-configuration	keyboard-configuration/unsupported_config_options	boolean	true
+  keyboard-configuration	keyboard-configuration/unsupported_layout	boolean	true
+  keyboard-configuration	keyboard-configuration/unsupported_options	boolean	true
+  keyboard-configuration	keyboard-configuration/variant	select	French - French (alt., no dead keys)
+  keyboard-configuration	keyboard-configuration/variantcode	string	oss_nodeadkeys
+  keyboard-configuration	keyboard-configuration/xkb-keymap	select	fr(oss_nodeadkeys)
+
+  # Console-setup
+  console-setup	console-setup/charmap47	select	UTF-8
+  console-setup	console-setup/codeset47	select	# Latin1 and Latin5 - western Europe and Turkic languages
+  console-setup	console-setup/codesetcode	string	Lat15
+  console-setup	console-setup/fontface47	select	Fixed
+  console-setup	console-setup/fontsize	string	8x16
+  console-setup	console-setup/fontsize-fb47	select	8x16
+  console-setup	console-setup/fontsize-text47	select	8x16
+  console-setup	console-setup/store_defaults_in_debconf_db	boolean	true
+
+  # Locales
+  locales	locales/default_environment_locale	select	fr_FR.UTF-8
+  locales	locales/locales_to_be_generated	multiselect	en_US.UTF-8 UTF-8, fr_FR.UTF-8 UTF-8
