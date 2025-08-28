@@ -1,16 +1,30 @@
 ---
 
+vsphere_template_linux_OS_extra_packages:
+  - open-vm-tools
+  - efibootmgr
+  - console-setup
+  - keyboard-configuration
+  - locales
+  - ssh
+  - grub-efi
+  - linux-image-cloud-amd64
+
 vsphere_template_linux_OS_deboostrap_script: |
   {% if vsphere_template_linux_package_http_proxy %}
   export http_proxy={{ vsphere_template_linux_package_http_proxy }}
   {% endif %}
-  debootstrap  --include=open-vm-tools,efibootmgr,console-setup,keyboard-configuration,locales,ssh,grub-efi,cloud-init \
+  debootstrap  --include={{vsphere_template_linux_OS_extra_packages | split(',') }} \
     {{ vsphere_template_linux_OS_version }} /mnt http://deb.debian.org/debian/
 
 vsphere_template_linux_OS_install_script: |
   debconf-set-selections << EOF
   {{ vsphere_template_linux_debian_dpkg_configuration }}
   EOF
+  {% if vsphere_template_linux_package_http_proxy %}
+  export http_proxy={{ vsphere_template_linux_package_http_proxy }}
+  {% endif %}
+  apt install cloud-init
   DEBIAN_FRONTEND=noninteractive dpkg-reconfigure locales console-setup keyboard-configuration
   grub-install /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0
   update-grub
