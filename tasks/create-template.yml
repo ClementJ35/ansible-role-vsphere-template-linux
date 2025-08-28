@@ -1,4 +1,8 @@
 ---
+- name: Load OS specific vars
+  ansible.builtin.include_vars:
+    file: '{{ vsphere_template_linux_OS_family }}.yml'
+
 - name: VM creation with auto-boot & config cloud-init
   delegate_to: localhost
   community.vmware.vmware_guest:
@@ -90,19 +94,24 @@
   tags:
     - pacman.conf
 
-- name: Install dependencies
+- name: Prepare deboostrap VM and install dependencies
   ansible.builtin.command:
     cmd: '{{ item }}'
   loop:
     - mount -o remount,size=4G /run/archiso/cowspace
     - pacman-key --init
     - pacman-key --populate archlinux
+    - pacman -Sy
     - pacman -S {{ vsphere_template_linux_archlinux_pkg_install }} --noconfirm
+  tags:
+    - dependencies
 
 - name: Execute partitionning script
   ansible.builtin.shell:
     cmd: '{{ vsphere_template_linux_partitionning_scheme }}'
   register: debug
+  tags:
+    - partitionning
 
 - name: Debootstrap script
   ansible.builtin.shell:
