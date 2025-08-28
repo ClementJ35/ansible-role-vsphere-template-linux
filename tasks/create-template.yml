@@ -106,12 +106,12 @@
   tags:
     - dependencies
 
-- name: Execute partitionning script
+- name: Execute partitioning script
   ansible.builtin.shell:
-    cmd: '{{ vsphere_template_linux_partitionning_scheme }}'
+    cmd: '{{ vsphere_template_linux_partitioning_scheme }}'
   register: debug
   tags:
-    - partitionning
+    - partitioning
 
 - name: Debootstrap script
   ansible.builtin.shell:
