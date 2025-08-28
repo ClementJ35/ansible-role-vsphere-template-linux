@@ -8,11 +8,11 @@
   community.vmware.vmware_guest:
     advanced_settings:
       - key: guestinfo.metadata
-        value: '{{ cloud_init_metadata | b64encode }}'
+        value: '{{ vsphere_template_linux_cloud_init_metadata | b64encode }}'
       - key: guestinfo.metadata.encoding
         value: base64
       - key: guestinfo.userdata
-        value: '{{ cloud_init_userdata | b64encode }}'
+        value: '{{ vsphere_template_linux_cloud_init_userdata | b64encode }}'
       - key: guestinfo.userdata.encoding
         value: base64
       - key: efi.quickBoot.enabled
@@ -129,8 +129,6 @@
       sed -i "s/^.*GRUB_CMDLINE_LINUX=.*/GRUB_CMDLINE_LINUX=\"root=${root_uuid}\"/" /etc/default/grub
       sed -i "/GRUB_TERMINAL=/d" /etc/default/grub
       sed -i "/GRUB_SERIAL_COMMAND=/d" /etc/default/grub
-
-      cloud-init clean --logs
 
       {{ vsphere_template_linux_OS_install_script }}
       {{ vsphere_template_linux_extra_install_script }}
