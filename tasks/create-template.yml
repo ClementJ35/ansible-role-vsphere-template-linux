@@ -131,7 +131,6 @@
       sed -i "/GRUB_SERIAL_COMMAND=/d" /etc/default/grub
 
       {{ vsphere_template_linux_OS_install_script }}
-      {{ vsphere_template_linux_extra_install_script }}
 
     mode: '0755'
     dest: /tmp/script-debootstrap.sh
