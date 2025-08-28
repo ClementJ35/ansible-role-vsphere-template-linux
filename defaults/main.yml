@@ -25,6 +25,7 @@ vsphere_template_linux_vm_network_name: Name of the temporary running vm network
 vsphere_template_linux_template_network_address: 192.168.0.1
 vsphere_template_linux_template_network_netmask: 24
 vsphere_template_linux_template_network_gateway: 192.168.0.254
+vsphere_template_linux_vm_network_mac: "{{ '52:54:00' | community.general.random_mac(seed=inventory_hostname_short) }}"
 vsphere_template_linux_template_network_dns_servers:
   - 192.168.0.254
 vsphere_template_linux_template_network_search_domain: None

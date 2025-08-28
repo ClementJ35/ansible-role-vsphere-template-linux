@@ -62,6 +62,7 @@
       - connected: true
         start_connected: true
         name: '{{ vsphere_template_linux_vm_network_name }}'
+        mac: '{{ vsphere_template_linux_vm_network_mac }}'
 
     password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
     state: present
@@ -166,7 +167,7 @@
     username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
     password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
     name: '{{ _temp_name }}'
-    guest_id: '{{ _template_dict.guest_id }}'
+    guest_id: '{{ vsphere_template_linux_guestid[vsphere_template_linux_OS_version] }}'
     cdrom:
       - controller_number: 1
         unit_number: 0
@@ -175,6 +176,16 @@
     hardware:
       memory_mb: 2048
       num_cpus: 2
+
+- name: Cleaning NIC
+  delegate_to: localhost
+  community.vmware.vmware_guest_network:
+    datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+    mac_address: '{{ vsphere_template_linux_vm_network_mac }}'
+    state: absent
 
 - name: Templating
   delegate_to: localhost
