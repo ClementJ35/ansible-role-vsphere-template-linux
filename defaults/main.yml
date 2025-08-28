@@ -2,47 +2,66 @@
 # defaults file for rennesmetropole.vsphere_template_linux
 
 # vCenter
+## Network access
 vsphere_template_linux_vmware_vcenter_datacenter: your-datacenter-name
 vsphere_template_linux_vmware_vcenter_hostname: your-vcenter.fqdn
 vsphere_template_linux_vmware_vcenter_password: your-vcenter-password
 vsphere_template_linux_vmware_vcenter_username: your-vcenter-username
-vsphere_template_linux_vmware_template_datastore: your-datastore-to-hold-the-created-templates
 
+## Template datastore and folder
+vsphere_template_linux_vmware_template_datastore: your-datastore-to-hold-the-created-templates
+vsphere_template_linux_vmware_template_folder: Folder to store the temporary running vm
 
 # Template creation
-## VM parameters that will handle filesystem creation
+## Parameters for the bootstrap VM that will handle filesystem creation
+## This role assume you are using Archlinux live iso as bootstrap VM.
+## Download here : https://archlinux.org/download/
 vsphere_template_linux_vm_cluster: your-cluster
-vsphere_template_linux_vm_iso_path: '[your-datastore] path/to-iso.iso'
-vsphere_template_linux_vm_datastore: datastore-to-store-the-temporary-running-vm
-vsphere_template_linux_vm_folder: Folder to store the temporary running vm
+vsphere_template_linux_vm_iso_path: '[your_datastore] ISOs/archlinux-x86_64.iso'
 vsphere_template_linux_vm_network_name: Name of the temporary running vm network attached
 
-## Cloud-init use to perform network configuration
-# Configuration cloud-init
-cloud_init_metadata_network: |
+# Cloud-init 
+## Placeholders for cloud-init network setup
+vsphere_template_linux_template_network_address: 192.168.0.1
+vsphere_template_linux_template_network_netmask: 24
+vsphere_template_linux_template_network_gateway: 192.168.0.254
+vsphere_template_linux_template_network_dns_servers:
+  - 192.168.0.254
+
+## Metadata cloud-init
+vsphere_template_linux_cloud_init_metadata_network: |
   version: 1
   config:
     - type: physical
       name: enp2s1
       subnets:
         - type: static
-          address: {{ ansible_host }}
-          netmask: {{ vm_network_netmask }}
-          gateway: {{ vm_network_gateway }}
+          address: {{ vsphere_template_linux_template_network_address }}
+          netmask: {{ vsphere_template_linux_template_network_netmask }}
+          gateway: {{ vsphere_template_linux_template_network_gateway }}
     - type: nameserver
-      address:
-        - 10.1.241.122
-        - 10.1.241.123
+      address: {{ vsphere_template_linux_template_network_dns_servers }}
 
-cloud_init_metadata: |
+vsphere_template_linux_cloud_init_metadata: |
   #cloud-config
   network: {{ cloud_init_metadata_network | b64encode }}
   network.encoding: base64
 
-cloud_init_userdata: |
+
+## Placeholders for cloud-init userdata
+vsphere_template_linux_template_fqdn: '{{ inventory_hostname }}'
+
+## List of users, mandatory to access with SSH
+vsphere_template_linux_users_list:
+  - name: foo
+    ssh_authorized_keys:
+      - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAQQCo9+BpMRYQ/dL3DS2CyJxRF+j6ctbT3/Qp84+KeFhnii7NT7fELilPUSnxS30WAvQCCo2yU1orfgqr41mM70MB phpseclib-generated-key
+
+## Could-init userdata
+vsphere_template_linux_cloud_init_userdata: |
   #cloud-config
   ssh_pwauth: false
-  fqdn: {{ inventory_hostname_short }}.mutu.local
+  fqdn: '{{ vsphere_template_linux_template_fqdn }}'
   hostname: {{ inventory_hostname_short }}
   prefer_fqdn_over_hostname: true
   create_hostname_file: true
@@ -50,27 +69,17 @@ cloud_init_userdata: |
     users:
       - name: root
         type: RANDOM
-  
-  apt:
-    primary:
-      - arches:
-          - amd64
-        uri: http://deb.debian.org/debian
-    security:
-      - arches:
-          - amd64
-        uri: http://deb.debian.org/debian-security
-    proxy: http://cachepkg-01.mutu.local:3142/
+
   users:
-  {% for user in user_list %}
+  {% for user in vsphere_template_linux_users_list %}
     - name: {{ user.name }}
       sudo: ALL=(ALL) NOPASSWD:ALL
       shell: /bin/bash
       groups: users,admin
       lock_passwd: true
       ssh_authorized_keys:
-  {% for chemin_cleSSH in user.authorized %}
-        - {{ lookup('file', 'ssh/' + chemin_cleSSH) }}
+  {% for key in user.ssh_authorized_keys %}
+        - {{ key }}
   {% endfor %}
   {% endfor %}
 
@@ -78,66 +87,40 @@ cloud_init_userdata: |
     - rm /etc/systemd/system/getty@tty1.service.d/autologin.conf
     - systemctl daemon-reload
 
-vsphere_template_linux_default_templates:
-  debian12:
-    image_url: https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2
-    guest_id: debian12_64Guest
+  write_files:
+    - path: /etc/systemd/resolved.conf
+      content: |
+        [Resolve]
+        DNS=10.1.241.122 172.16.254.240 10.1.2.215
+        Domains=mutu.local
+  runcmd:
+    - systemctl restart systemd-resolved
 
-  debian13:
-    image_url: https://cloud.debian.org/images/cloud/trixie/daily/latest/debian-13-genericcloud-amd64-daily.qcow2
-    # Pas encore de debian13
-    guest_id: debian12_64Guest
-
-  redhat8:
-    # image_url is not set because it's not publicly available but is mandatory
-    # You have to overcharge it with `vsphere_template_linux_redhat8_template_dict`
-    guest_id: rhel8_64Guest
-
-  redhat9:
-    # image_url is not set because it's not publicly available but is mandatory
-    # You have to overcharge it with `vsphere_template_linux_redhat9_template_dict`
-    guest_id: rhel9_64Guest
+# Template definition
 
 
-# Dictionnaries used to overcharge default templates dictionnary
-# Full example with redhat9 :
-# vsphere_template_linux_redhat9_template_dict:
-#   guest_id: Another_guest_id        # default to value in `vsphere_template_linux_default_templates`
-#   image_url: http://myvcenter.fqdn/folder/my_vcenter_folder/my_image.qcow2?dcPath=my_dc_name&dsName=my_datastore_name # mandatory
-#   image_url_username: my_username   # default to None
-#   image_url_password: my_password   # default to None
-#   image_url_validate_certs: false   # default to true
 
-vsphere_template_linux_debian12_template_dict: {}
-vsphere_template_linux_debian13_template_dict: {}
-vsphere_template_linux_redhat8_template_dict: {}
-vsphere_template_linux_redhat9_template_dict: {}
-
-vsphere_template_linux_templates:
-  debian12: '{{ vsphere_template_linux_default_templates["debian12"] | combine(vsphere_template_linux_debian12_template_dict) }}'
-  debian13: '{{ vsphere_template_linux_default_templates["debian13"] | combine(vsphere_template_linux_debian13_template_dict) }}'
-  redhat8: '{{ vsphere_template_linux_default_templates["redhat8"] | combine(vsphere_template_linux_redhat8_template_dict) }}'
-  redhat9: '{{ vsphere_template_linux_default_templates["redhat9"] | combine(vsphere_template_linux_redhat9_template_dict) }}'
-
-## Test tasks to validate template creation
-# vsphere_template_linux_test_tasks_file: '{{ playbook_dir }}/files/templates/test-tasks.yml'
+# Test tasks
+## vsphere_template_linux_test_tasks_file: '{{ playbook_dir }}/files/templates/test-tasks.yml'
 vsphere_template_linux_test_tasks_file: ''
 vsphere_template_linux_test_tasks_apply: None
 
-# Image creation
-## Redhat Image Builder parameters
-vsphere_template_linux_redhat_image_builder_timezone: Europe/Paris
-vsphere_template_linux_redhat_image_builder_keyboard: fr-latin9
-vsphere_template_linux_redhat_image_builder_language: fr_FR.UTF-8
-vsphere_template_linux_redhat_image_builder_api_url: https://console.redhat.com/api/image-builder/v1
+# Partitionning scheme
+## Handle all partitionning, finally all mounted in /mnt and swapped on
+vsphere_template_linux_partitionning_scheme: |
+  #!/bin/bash
+  set -o pipefail
 
-vsphere_template_linux_redhat_image_build:
-  redhat8:
-    image_builder_distribution_name: rhel-8
+  # orphan_file deactivated because RHEL doesn't support it
+  sfdisk /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0 < /tmp/sfdisk.sda
+  mkfs.ext4 -O ^orphan_file -L "/" /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:1:0
+  mkfs.ext4 -O ^orphan_file -L "/var" /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:2:0
+  mkswap /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:3:0
+  mkfs.fat -F 32 -n efi /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0-part1
 
-  redhat9:
-    image_builder_distribution_name: rhel-9
-
-## Vsphere image storing parameters
-vsphere_template_linux_vmware_image_datastore: your-datastore-to-hold-the-qcow2-redhat-images
-vsphere_template_linux_vmware_image_folder: /your-folder/with-subfolder-if-needed
+  # Mounting part
+  mount /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:1:0 /mnt
+  mkdir -p /mnt/boot/efi /mnt/etc /mnt/var
+  mount /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0-part1 /mnt/boot/efi
+  mount /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:2:0 /mnt/var
+  swapon /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:3:0
