@@ -1,4 +1,6 @@
 ---
 # tasks file for rennesmetropole.vsphere_template_linux
 
-- import_tasks: create-template.yaml
+- name: Import template creation task file
+  import_tasks:
+    file: create-template.yml
