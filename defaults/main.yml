@@ -110,7 +110,7 @@ vsphere_template_linux_partitioning_scheme: |
   sfdisk /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0 < /tmp/sfdisk.sda
   mkfs.ext4 -O ^orphan_file -L "/" /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:1:0
   mkfs.ext4 -O ^orphan_file -L "/var" /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:2:0
-  mkswap /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:3:0
+  mkswap -L "swap" /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:3:0
   mkfs.fat -F 32 -n efi /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0-part1
 
   # Mounting part
