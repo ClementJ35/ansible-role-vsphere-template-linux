@@ -1,13 +1,17 @@
 ---
 
 vsphere_template_linux_OS_deboostrap_script: |
-  azeza
+  {% if vsphere_template_linux_package_http_proxy %}
+  export http_proxy={{ vsphere_template_linux_package_http_proxy }}
+  {% endif %}
+  debootstrap {{ vsphere_template_linux_OS_version }} /mnt http://deb.debian.org/debian/ \
+    --include=open-vm-tools,efibootmgr,console-setup,keyboard-configuration,locales,ssh,grub
 
 vsphere_template_linux_OS_install_script: |
-  apt update
-  apt install -y open-vm-tools efibootmgr
-  sed -i 's/# fr_FR.UTF-8 UTF-8/fr_FR.UTF-8 UTF-8/g' /etc/locale.gen
-  locale-gen
+  debconf-set-selections << EOF
+  {{ vsphere_template_linux_debian_dpkg_configuration }}
+  EOF
+  DEBIAN_FRONTEND=noninteractive dpkg-reconfigure locales console-setup keyboard-configuration
   grub-install /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0
   update-grub
 
