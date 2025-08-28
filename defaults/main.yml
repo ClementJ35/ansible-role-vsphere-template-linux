@@ -88,7 +88,7 @@ vsphere_template_linux_cloud_init_userdata: |
     - systemctl daemon-reload
 
   write_files:
-    - path: /etc/systemd/resolved.conf
+    - path: /etc/systemd/resolved.conf.d/custom.conf
       content: |
         [Resolve]
         DNS=10.1.241.122 172.16.254.240 10.1.2.215
@@ -97,7 +97,9 @@ vsphere_template_linux_cloud_init_userdata: |
     - systemctl restart systemd-resolved
 
 # Template definition
-
+## Default to a Debian13, customize per inventory machine
+vsphere_template_linux_OS_family: Debian
+vsphere_template_linux_OS_version: 13
 
 
 # Test tasks
