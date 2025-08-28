@@ -1,7 +1,4 @@
 ---
 # vars file for rennesmetropole.vsphere_template_linux
 
-_os: '{{ inventory_hostname_short | replace("-template", "") }}'
-_template_vcenter_image_name: '{{ _os }}.qcow2'
-_template_dict: '{{ templates[_os] }}'
 _temp_name: '{{ inventory_hostname_short }}-temp'
