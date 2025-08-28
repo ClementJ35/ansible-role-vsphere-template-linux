@@ -27,33 +27,27 @@ vsphere_template_linux_template_network_netmask: 24
 vsphere_template_linux_template_network_gateway: 192.168.0.254
 vsphere_template_linux_template_network_dns_servers:
   - 192.168.0.254
+vsphere_template_linux_template_network_search_domain: None
 
-## Metadata cloud-init
+
+# Configuration cloud-init
 vsphere_template_linux_cloud_init_metadata_network: |
-  version: 1
-  config:
-    - type: physical
-      name: enp2s1
-      subnets:
-        - type: static
-          address: {{ vsphere_template_linux_template_network_address }}
-          netmask: {{ vsphere_template_linux_template_network_netmask }}
-          gateway: {{ vsphere_template_linux_template_network_gateway }}
-    - type: nameserver
-      address: {{ vsphere_template_linux_template_network_dns_servers }}
-
-vsphere_template_linux_cloud_init_metadata_write_files: |
-  # Example with a dummy file
-  - path: /etc/dummy.conf
-    content: |
-      I'm a dummy file from vsphere_template_linux_cloud_init_metadata_write_files
+  version: 2
+  ethernets:
+    ens33:
+      addresses:
+      - "{{ vsphere_template_linux_template_network_address }}/{{ vsphere_template_linux_template_network_netmask }}"
+      routes:
+      - to: "0.0.0.0/0"
+        via: "{{ vsphere_template_linux_template_network_gateway }}"
+      nameservers:
+        search: {{ vsphere_template_linux_template_network_search_domain }}
+        addresses: {{ vsphere_template_linux_template_network_dns_servers }}
 
 vsphere_template_linux_cloud_init_metadata: |
   #cloud-config
-  network: {{ cloud_init_metadata_network | b64encode }}
+  network: {{ vsphere_template_linux_cloud_init_metadata_network | b64encode }}
   network.encoding: base64
-  write_files: {{ vsphere_template_linux_cloud_init_metadata_write_files }}
-
 
 ## Placeholders for cloud-init userdata
 vsphere_template_linux_template_fqdn: '{{ inventory_hostname }}'
@@ -93,9 +87,6 @@ vsphere_template_linux_cloud_init_userdata: |
   bootcmd:
     - rm /etc/systemd/system/getty@tty1.service.d/autologin.conf
     - systemctl daemon-reload
-
-  runcmd:
-    - systemctl restart systemd-resolved
 
 # Template definition
 ## Default to a Debian13, customize per inventory machine
