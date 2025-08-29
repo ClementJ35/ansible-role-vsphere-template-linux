@@ -2,3 +2,4 @@
 # vars file for rennesmetropole.vsphere_template_linux
 
 _temp_name: '{{ inventory_hostname_short }}-temp'
+_test_name: '{{ inventory_hostname_short }}-test'

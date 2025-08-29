@@ -1,67 +1,79 @@
 ---
 
-- name: Tests template
-  tags:
-    - testing
-  block:
-    - name: Deploy from new template
-      delegate_to: localhost
-      community.vmware.vmware_guest:
-        advanced_settings:
-          - key: guestinfo.metadata
-            value: '{{ vsphere_template_linux_cloud_init_metadata | b64encode }}'
-          - key: guestinfo.metadata.encoding
-            value: base64
-          - key: guestinfo.userdata
-            value: '{{ vsphere_template_linux_cloud_init_userdata | b64encode }}'
-          - key: guestinfo.userdata.encoding
-            value: base64
-        networks:
-          - connected: true
-            start_connected: true
-            name: '{{ vsphere_template_linux_vm_network_name }}'
-            mac: '{{ vsphere_template_linux_vm_network_mac }}'
-        cluster: '{{ vsphere_template_linux_vm_cluster }}'
-        datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
-        datastore: '{{ vsphere_template_linux_vmware_template_datastore }}'
-        hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
-        username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
-        password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
-        name: '{{ inventory_hostname_short }}-test'
-        template: '/{{ vsphere_template_linux_vmware_vcenter_datacenter }}/vm/{{ vsphere_template_linux_vmware_template_folder }}/{{ _temp_name }}'
-        state: poweredon
-        folder: '{{ vsphere_template_linux_vmware_template_folder }}'
-        wait_for_ip_address: true
+- name: Create VM from new template
+  delegate_to: localhost
+  community.vmware.vmware_guest:
+    advanced_settings:
+      - key: guestinfo.metadata
+        value: '{{ vsphere_template_linux_cloud_init_metadata | b64encode }}'
+      - key: guestinfo.metadata.encoding
+        value: base64
+      - key: guestinfo.userdata
+        value: '{{ vsphere_template_linux_cloud_init_userdata | b64encode }}'
+      - key: guestinfo.userdata.encoding
+        value: base64
+    cluster: '{{ vsphere_template_linux_vm_cluster }}'
+    datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+    datastore: '{{ vsphere_template_linux_vmware_template_datastore }}'
+    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+    name: '{{ _test_name }}'
+    template: '/{{ vsphere_template_linux_vmware_vcenter_datacenter }}/vm/{{ vsphere_template_linux_vmware_template_folder }}/{{ _temp_name }}'
+    state: present
+    folder: '{{ vsphere_template_linux_vmware_template_folder }}'
 
-    - name: Gathering facts
-      ansible.builtin.gather_facts:
+- name: Adding NIC
+  delegate_to: localhost
+  community.vmware.vmware_guest_network:
+    datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+    mac_address: '{{ vsphere_template_linux_vm_network_mac }}'
+    name: '{{ _test_name }}'
+    network_name: '{{ vsphere_template_linux_vm_network_name }}'
+    state: present
 
-#     - name: Play tests tasks
-#       ansible.builtin.include_tasks:
-#         file: '{{ vsphere_template_linux_test_tasks_file }}'
-#         apply: '{{ vsphere_template_linux_test_tasks_apply }}'
+- name: Start created VM
+  delegate_to: localhost
+  community.vmware.vmware_guest:
+    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+    name: '{{ _test_name }}'
+    state: poweredon
+    wait_for_ip_address: true
 
-#     - name: Shutdown test VM
-#       delegate_to: localhost
-#       community.vmware.vmware_guest_powerstate:
-#         datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
-#         hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
-#         name: '{{ inventory_hostname_short }}-test'
-#         password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
-#         state: shutdown-guest
-#         state_change_timeout: 200
-#         username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+- name: Gathering facts
+  ansible.builtin.gather_facts:
 
-#     - name: Delete test VM
-#       delegate_to: localhost
-#       community.vmware.vmware_guest:
-#         datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
-#         hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
-#         username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
-#         password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
-#         name: '{{ inventory_hostname_short }}-test'
-#         state: absent
-#         state_change_timeout: 200
+# - name: Play tests tasks
+#   ansible.builtin.include_tasks:
+#     file: '{{ vsphere_template_linux_test_tasks_file }}'
+#     apply: '{{ vsphere_template_linux_test_tasks_apply }}'
+
+# - name: Shutdown test VM
+#   delegate_to: localhost
+#   community.vmware.vmware_guest_powerstate:
+#     datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+#     hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+#     name: '{{ _test_name }}'
+#     password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+#     state: shutdown-guest
+#     state_change_timeout: 200
+#     username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+
+# - name: Delete test VM
+#   delegate_to: localhost
+#   community.vmware.vmware_guest:
+#     datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+#     hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+#     username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+#     password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+#     name: '{{ _test_name }}'
+#     state: absent
+#     state_change_timeout: 200
 
 # - name: Delete old template
 #   delegate_to: localhost
