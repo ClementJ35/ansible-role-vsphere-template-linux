@@ -1,5 +1,9 @@
 ---
 
+- name: Create dedicated MAC for this VM
+  ansible.builtin.set_fact:
+    vsphere_template_linux_vm_network_mac: '{{ "52:54:00" | community.general.random_mac(seed=_test_name) }}'
+
 - name: Create VM from new template
   delegate_to: localhost
   community.vmware.vmware_guest:

@@ -135,6 +135,8 @@
 
       {{ vsphere_template_linux_OS_install_script }}
 
+      cloud-init clean --logs --machine-id --configs all --seed
+
     mode: '0755'
     dest: /tmp/script-debootstrap.sh
   tags:
