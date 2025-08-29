@@ -4,3 +4,11 @@
 - name: Import template creation task file
   import_tasks:
     file: create-template.yml
+  tags:
+    - create
+
+- name: Import template control task file
+  import_tasks:
+    file: control-template.yml
+  tags:
+    - control

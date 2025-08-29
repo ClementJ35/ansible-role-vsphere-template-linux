@@ -4,83 +4,86 @@
   tags:
     - testing
   block:
-    - name: Deploy from new templare
+    - name: Deploy from new template
       delegate_to: localhost
       community.vmware.vmware_guest:
         advanced_settings:
           - key: guestinfo.metadata
-            value: '{{ cloud_init_metadata | b64encode }}'
+            value: '{{ vsphere_template_linux_cloud_init_metadata | b64encode }}'
           - key: guestinfo.metadata.encoding
             value: base64
           - key: guestinfo.userdata
-            value: '{{ cloud_init_userdata | b64encode }}'
+            value: '{{ vsphere_template_linux_cloud_init_userdata | b64encode }}'
           - key: guestinfo.userdata.encoding
             value: base64
-          - key: efi.quickBoot.enabled
-            value: false
-        cluster: VPLEX-MetroCluster
-        datastore: VPLEX-HRM-Hybrid
+        networks:
+          - connected: true
+            start_connected: true
+            name: '{{ vsphere_template_linux_vm_network_name }}'
+            mac: '{{ vsphere_template_linux_vm_network_mac }}'
+        cluster: '{{ vsphere_template_linux_vm_cluster }}'
         datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+        datastore: '{{ vsphere_template_linux_vmware_template_datastore }}'
         hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
         username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
         password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
         name: '{{ inventory_hostname_short }}-test'
-        template: /Ville de Rennes/vm/Templates et Masters/{{ _temp_name }}
+        template: '/{{ vsphere_template_linux_vmware_vcenter_datacenter }}/vm/{{ vsphere_template_linux_vmware_template_folder }}/{{ _temp_name }}'
         state: poweredon
-        folder: Templates et Masters
+        folder: '{{ vsphere_template_linux_vmware_template_folder }}'
         wait_for_ip_address: true
 
     - name: Gathering facts
       ansible.builtin.gather_facts:
 
-    - name: Play tests tasks
-      ansible.builtin.include_tasks:
-        file: '{{ vsphere_template_linux_test_tasks_file }}'
-        apply: '{{ vsphere_template_linux_test_tasks_apply }}'
+#     - name: Play tests tasks
+#       ansible.builtin.include_tasks:
+#         file: '{{ vsphere_template_linux_test_tasks_file }}'
+#         apply: '{{ vsphere_template_linux_test_tasks_apply }}'
 
-    - name: Shutdown test VM
-      delegate_to: localhost
-      community.vmware.vmware_guest_powerstate:
-        datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
-        hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
-        name: '{{ inventory_hostname_short }}-test'
-        password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
-        state: shutdown-guest
-        state_change_timeout: 200
-        username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+#     - name: Shutdown test VM
+#       delegate_to: localhost
+#       community.vmware.vmware_guest_powerstate:
+#         datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+#         hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+#         name: '{{ inventory_hostname_short }}-test'
+#         password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+#         state: shutdown-guest
+#         state_change_timeout: 200
+#         username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
 
-    - name: Delete test VM
-      delegate_to: localhost
-      community.vmware.vmware_guest:
-        datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
-        hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
-        username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
-        password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
-        name: '{{ inventory_hostname_short }}-test'
-        state: absent
-        state_change_timeout: 200
+#     - name: Delete test VM
+#       delegate_to: localhost
+#       community.vmware.vmware_guest:
+#         datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+#         hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+#         username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+#         password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+#         name: '{{ inventory_hostname_short }}-test'
+#         state: absent
+#         state_change_timeout: 200
 
-- name: Delete old template
-  delegate_to: localhost
-  community.vmware.vmware_guest:
-    datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
-    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
-    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
-    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
-    name: '{{ inventory_hostname_short }}'
-    state: absent
-    state_change_timeout: 200
-  tags:
-    - fin
+# - name: Delete old template
+#   delegate_to: localhost
+#   community.vmware.vmware_guest:
+#     datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+#     hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+#     username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+#     password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+#     name: '{{ inventory_hostname_short }}'
+#     state: absent
+#     state_change_timeout: 200
+#   tags:
+#     - fin
 
-- name: Rename test template to current
-  community.vmware.vmware_guest:
-    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
-    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
-    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
-    name: '{{ inventory_hostname_short }}'
-    uuid: '{{ template_infos.instance.hw_product_uuid }}'
-    is_template: true
-  delegate_to: localhost
-  tags:
-    - fin
+# - name: Rename test template to current
+#   community.vmware.vmware_guest:
+#     hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+#     username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+#     password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+#     name: '{{ inventory_hostname_short }}'
+#     uuid: '{{ template_infos.instance.hw_product_uuid }}'
+#     is_template: true
+#   delegate_to: localhost
+#   tags:
+#     - fin

@@ -2,6 +2,8 @@
 - name: Load OS specific vars
   ansible.builtin.include_vars:
     file: '{{ vsphere_template_linux_OS_family }}.yml'
+  tags:
+    - always
 
 - name: VM creation with auto-boot & config cloud-init
   delegate_to: localhost
@@ -135,6 +137,8 @@
 
     mode: '0755'
     dest: /tmp/script-debootstrap.sh
+  tags:
+    - transfer-debootstrap
 
 - name: Boot configuration
   ansible.builtin.shell:
@@ -168,6 +172,15 @@
     password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
     name: '{{ _temp_name }}'
     guest_id: '{{ vsphere_template_linux_guestid[vsphere_template_linux_OS_version] }}'
+    advanced_settings:
+      - key: guestinfo.metadata
+        value: ''
+      - key: guestinfo.metadata.encoding
+        value: ''
+      - key: guestinfo.userdata
+        value: ''
+      - key: guestinfo.userdata.encoding
+        value: ''
     cdrom:
       - controller_number: 1
         unit_number: 0
@@ -176,6 +189,8 @@
     hardware:
       memory_mb: 2048
       num_cpus: 2
+  tags:
+    - cleaning
 
 - name: Cleaning NIC
   delegate_to: localhost
@@ -185,7 +200,10 @@
     username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
     password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
     mac_address: '{{ vsphere_template_linux_vm_network_mac }}'
+    name: '{{ _temp_name }}'
     state: absent
+  tags:
+    - cleaning
 
 - name: Templating
   delegate_to: localhost
@@ -197,3 +215,5 @@
     name: '{{ _temp_name }}'
     is_template: true
   register: template_infos
+  tags:
+    - templating
