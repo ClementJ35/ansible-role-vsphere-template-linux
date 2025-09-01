@@ -100,7 +100,6 @@ vsphere_template_linux_package_http_proxy: None
 # Test tasks
 ## Override this to make your own tests
 vsphere_template_linux_test_tasks_file: template-tests.yml
-vsphere_template_linux_test_tasks_tags: None
 
 
 # partitioning scheme
