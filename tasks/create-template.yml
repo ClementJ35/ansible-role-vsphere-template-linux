@@ -135,7 +135,9 @@
 
       {{ vsphere_template_linux_OS_install_script }}
 
-      cloud-init clean --logs --machine-id --configs all --seed
+      cloud-init clean --logs --seed
+      # machine-id won't reset with cloud-init prior to 23.1 if deleted
+      truncate -s0 /etc/machine-id /var/lib/dbus/machine-id
 
     mode: '0755'
     dest: /tmp/script-debootstrap.sh
