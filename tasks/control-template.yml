@@ -4,21 +4,23 @@
   ansible.builtin.set_fact:
     vsphere_template_linux_vm_network_mac: '{{ "52:54:00" | community.general.random_mac(seed=_test_name) }}'
 
-
-- name: Gather info from the template if needed
-  community.vmware.vmware_guest_info:
-    datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
-    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
-    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
-    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
-    name: '{{ _temp_name }}'
-    folder: '{{ vsphere_template_linux_vmware_template_folder }}'
-  delegate_to: localhost
-  register: template_infos
+- name: Block to allow only control task to be played
   when: template_infos is undefined
+  block:
+    - name: Gather info from the template if needed
+      community.vmware.vmware_guest_info:
+        datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+        hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+        username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+        password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+        name: '{{ _temp_name }}'
+        folder: '{{ vsphere_template_linux_vmware_template_folder }}'
+      delegate_to: localhost
+      register: template_infos_control
 
-- debug:
-    var: template_infos
+    - name: Set template_infos fact
+      ansible.builtin.set_fact:
+        template_infos: '{{ template_infos_control }}'
 
 - name: Create VM from new template
   delegate_to: localhost
@@ -65,20 +67,23 @@
     state: poweredon
     wait_for_ip_address: true
 
-- name: Check for VM ssh to be ready
-  ansible.builtin.wait_for:
-    port: 22
+- name: Check for VM readiness
+  ansible.builtin.wait_for_connection:
     timeout: 300
 
 - name: Gathering facts
   ansible.builtin.gather_facts:
+  tags:
+    - tests
 
 - name: Play tests tasks
   ansible.builtin.include_tasks:
     file: '{{ vsphere_template_linux_test_tasks_file }}'
     apply:
-      tags: '{{ vsphere_template_linux_test_tasks_tags }}'
-      
+      tags: tests
+  tags:
+    - tests
+
 - name: Shutdown test VM
   delegate_to: localhost
   community.vmware.vmware_guest_powerstate:
@@ -112,7 +117,7 @@
     state: absent
     state_change_timeout: 200
   tags:
-    - fin
+    - end
 
 - name: Rename test template to current
   community.vmware.vmware_guest:
@@ -127,4 +132,4 @@
     folder: '{{ vsphere_template_linux_vmware_template_folder }}'
   delegate_to: localhost
   tags:
-    - fin
+    - end
