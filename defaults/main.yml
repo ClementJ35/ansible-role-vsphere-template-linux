@@ -98,7 +98,7 @@ vsphere_template_linux_package_http_proxy: None
 
 
 # Test tasks
-## Override this to make your own tests
+## Override this to make your own tests, flush handlers at the end
 vsphere_template_linux_test_tasks_file: template-tests.yml
 
 
