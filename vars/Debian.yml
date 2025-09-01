@@ -9,7 +9,6 @@ vsphere_template_linux_OS_extra_packages:
   - ssh
   - grub-efi
   - linux-image-cloud-amd64
-  - systemd-resolved
 
 vsphere_template_linux_OS_deboostrap_script: |
   {% if vsphere_template_linux_package_http_proxy %}
@@ -22,8 +21,8 @@ vsphere_template_linux_OS_install_script: |
   {% if vsphere_template_linux_package_http_proxy %}
   export http_proxy={{ vsphere_template_linux_package_http_proxy }}
   {% endif %}
-  apt install -y cloud-init
-  apt purge ifupdown
+  apt install -y cloud-init systemd-resolved
+  apt purge ifupdown -y
   systemctl enable systemd-networkd
   systemctl enable systemd-resolved
   grub-install /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0
