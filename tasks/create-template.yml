@@ -5,6 +5,13 @@
   tags:
     - always
 
+- name: Load version specific vars
+  ansible.builtin.include_vars:
+    file: '{{ vsphere_template_linux_OS_family }}-{{ vsphere_template_linux_OS_version }}.yml'
+  when: vsphere_template_linux_OS_version == 8
+  tags:
+    - always
+
 - name: VM creation with auto-boot & config cloud-init
   delegate_to: localhost
   community.vmware.vmware_guest:
@@ -119,35 +126,30 @@
   tags:
     - partitioning
 
-- name: Debootstrap script
+- name: Execute debootstrap script
   ansible.builtin.shell:
     cmd: '{{ vsphere_template_linux_OS_deboostrap_script }}'
   tags:
     - debootstrap
+  register: debootstrapLogs
+
+- debug:
+    var: debootstrapLogs
 
 - name: Transfer boot configuration script file
   ansible.builtin.copy:
     content: |
-      #!/bin/bash
-      set -o pipefail
-      export PATH=$PATH:/usr/sbin
-      root_uuid=$(blkid $(blkid --label /) | awk -F' ' '{print $3};' | tr -d \")
-      sed -i "s/^.*GRUB_CMDLINE_LINUX=.*/GRUB_CMDLINE_LINUX=\"root=${root_uuid}\"/" /etc/default/grub
-      sed -i "/GRUB_TERMINAL=/d" /etc/default/grub
-      sed -i "/GRUB_SERIAL_COMMAND=/d" /etc/default/grub
-
-      {{ vsphere_template_linux_OS_install_script }}
-
-      cloud-init clean --logs --seed
-      # machine-id won't reset with cloud-init prior to 23.1 if deleted
-      truncate -s0 /etc/machine-id /var/lib/dbus/machine-id
+        #!/bin/bash
+        set -o pipefail
+        export PATH=$PATH:/usr/sbin
+        {{ vsphere_template_linux_OS_boot_script }}
 
     mode: '0755'
     dest: /tmp/script-boot-config.sh
   tags:
     - transfer-boot-script
 
-- name: Boot configuration
+- name: Configure boot
   ansible.builtin.shell:
     cmd: '{{ item }}'
   loop:
@@ -159,9 +161,31 @@
     - boot-script
   register: debug
 
+- name: Reboot VM once
+  delegate_to: localhost
+  community.vmware.vmware_guest:
+    datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
+    hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
+    name: '{{ _temp_name }}'
+    password: '{{ vsphere_template_linux_vmware_vcenter_password }}'
+    state: reboot-guest
+    username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+  tags:
+    - reboot
+
+- name: Check for VM readiness
+  ansible.builtin.wait_for_connection:
+    timeout: 300
+
+- name: Execute cleaning script before templating
+  ansible.builtin.shell:
+    cmd: '{{ vsphere_template_linux_cleaning_script }}'
+  tags:
+    - cleaning-script
+
 - name: Shutdown VM
   delegate_to: localhost
-  community.vmware.vmware_guest_powerstate:
+  community.vmware.vmware_guest:
     datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
     hostname: '{{ vsphere_template_linux_vmware_vcenter_hostname }}'
     name: '{{ _temp_name }}'
@@ -169,6 +193,8 @@
     state: shutdown-guest
     state_change_timeout: 200
     username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+  tags:
+    - shutdown
 
 - name: Cleaning before templating
   delegate_to: localhost

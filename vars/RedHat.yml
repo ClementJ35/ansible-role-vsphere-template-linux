@@ -1,19 +1,42 @@
 ---
 
+vsphere_template_linux_OS_extra_packages:
+  - grub2-efi-x64
+  - shim-x64
+  - grub2-tools
+  - grub2-common
+  - e2fsprogs
+  - open-vm-tools
+  - cloud-init
+  - kernel
+
 vsphere_template_linux_OS_deboostrap_script: |
-  echo '{{ _redhat_dnf_debootstrap }}' > /mnt/debootstrap-script.sh
+  {% if vsphere_template_linux_package_http_proxy %}
+  export http_proxy={{ vsphere_template_linux_package_http_proxy }}
+  {% endif %}
+  echo '{{ _redhat_dnf_debootstrap_script }}' > /mnt/debootstrap-script.sh
   chmod +x /mnt/debootstrap-script.sh
+  systemctl start docker
   docker run --volume /mnt:/mnt redhat/ubi{{ vsphere_template_linux_OS_version }} bash -c /mnt/debootstrap-script.sh
 
-_redhat_dnf_debootstrap: |
-  subscription-manager register --org='{{ vsphere_template_linux_redhat_org_id }}' --activationkey='{{ vsphere_template_linux_redhat_activation_key }}'
-  dnf --installroot=/mnt --releasever={{ vsphere_template_linux_OS_version }} --forcearch=x86_64 --setopt=fastestmirror=True -y group install "Core"
+_redhat_dnf_debootstrap_script: |
+  {% if vsphere_template_linux_package_http_proxy %}
+  export http_proxy={{ vsphere_template_linux_package_http_proxy }}
+  {% endif %}
+  subscription-manager register --org={{ vsphere_template_linux_redhat_org_id }} --activationkey={{ vsphere_template_linux_redhat_activation_key }}
+  dnf --installroot=/mnt --releasever={{vsphere_template_linux_OS_version }} \
+    --forcearch=x86_64 --setopt=fastestmirror=True -y install @Core {{ vsphere_template_linux_OS_extra_packages | join(' ')  }}
   subscription-manager remove --all
 
-vsphere_template_linux_OS_install_script: |
-  localectl set-locale LANG=fr_FR.UTF-8
-  grub2-install /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:0:0 --force
-  grub-mkfconfig -o /boot/grub/grub.cfg
-  systemctl enable sshd
+vsphere_template_linux_OS_boot_script: |
+  grub2-mkconfig -o /boot/efi/EFI/redhat/grub.cfg
+  touch /.autorelabel
+
+vsphere_template_linux_OS_extra_mkfs_options: -O ^orphan_file
 
 vsphere_template_linux_archlinux_pkg_install: docker
+
+vsphere_template_linux_guestid:
+  8: rhel8_64Guest
+  9: rhel9_64Guest
+  10: rhel9_64Guest

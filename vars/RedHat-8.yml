@@ -1,0 +1,3 @@
+---
+
+vsphere_template_linux_OS_extra_mkfs_options: -O ^metadata_csum_seed,^orphan_file

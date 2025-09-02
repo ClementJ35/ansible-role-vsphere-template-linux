@@ -18,10 +18,14 @@ vsphere_template_linux_OS_deboostrap_script: |
   debootstrap  --include={{vsphere_template_linux_OS_extra_packages | join(',') }} \
     {{ vsphere_template_linux_OS_version }} /mnt http://deb.debian.org/debian/
 
-vsphere_template_linux_OS_install_script: |
+vsphere_template_linux_OS_boot_script: |
   {% if vsphere_template_linux_package_http_proxy %}
   export http_proxy={{ vsphere_template_linux_package_http_proxy }}
   {% endif %}
+  root_uuid=$(blkid $(blkid --label /) | awk -F' ' '{print $3};' | tr -d \")
+  sed -i "s/^.*GRUB_CMDLINE_LINUX=.*/GRUB_CMDLINE_LINUX=\"root=${root_uuid}\"/" /etc/default/grub
+  sed -i "/GRUB_TERMINAL=/d" /etc/default/grub
+  sed -i "/GRUB_SERIAL_COMMAND=/d" /etc/default/grub
   apt install -y cloud-init systemd-resolved
   apt purge ifupdown -y
   systemctl enable systemd-networkd
