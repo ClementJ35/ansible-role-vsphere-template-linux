@@ -12,7 +12,7 @@
   tags:
     - always
 
-- name: VM creation with auto-boot & config cloud-init
+- name: Create bootstrap host VM
   delegate_to: localhost
   community.vmware.vmware_guest:
     advanced_settings:
@@ -132,9 +132,6 @@
   tags:
     - debootstrap
   register: debootstrapLogs
-
-- debug:
-    var: debootstrapLogs
 
 - name: Transfer boot configuration script file
   ansible.builtin.copy:
