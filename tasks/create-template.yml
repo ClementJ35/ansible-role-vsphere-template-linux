@@ -142,7 +142,7 @@
         {{ vsphere_template_linux_OS_boot_script }}
 
     mode: '0755'
-    dest: /tmp/script-boot-config.sh
+    dest: /mnt/root/script-boot-config.sh
   tags:
     - transfer-boot-script
 
@@ -151,7 +151,6 @@
     cmd: '{{ item }}'
   loop:
     - genfstab -U /mnt > /mnt/etc/fstab
-    - cp /tmp/script-boot-config.sh /mnt/root/script-boot-config.sh
     - arch-chroot /mnt /root/script-boot-config.sh
     - rm /mnt/root/script-boot-config.sh
   tags:
