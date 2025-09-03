@@ -170,10 +170,16 @@
     - reboot
 
 - name: Check for VM readiness
-  ansible.builtin.wait_for_connection:
-    timeout: 300
+  delegate_to: localhost
+  ansible.builtin.wait_for:
+    port: 22
+    host: '{{ vsphere_template_linux_template_network_address }}'
+    search_regex: OpenSSH
+    delay: 10
+  tags:
+    - creation-wait
 
-- name: Execute cleaning script before templating
+- name: Execute cleaning script inside OS before templating
   ansible.builtin.shell:
     cmd: '{{ vsphere_template_linux_cleaning_script }}'
   tags:
@@ -192,7 +198,7 @@
   tags:
     - shutdown
 
-- name: Cleaning before templating
+- name: Cleaning VM hardware before templating
   delegate_to: localhost
   community.vmware.vmware_guest:
     datacenter: '{{ vsphere_template_linux_vmware_vcenter_datacenter }}'
