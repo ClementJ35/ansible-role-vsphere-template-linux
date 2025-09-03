@@ -121,13 +121,11 @@ vsphere_template_linux_partitioning_scheme: |
   mount /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:2:0 /mnt/var
   swapon /dev/disk/by-path/pci-0000:02:00.0-scsi-0:0:3:0
 
-# Cleaning script before template
+# Cleaning script before template, overloaded for rhel8
 vsphere_template_linux_cleaning_script: |
   #!/bin/bash
   set -o pipefail
-  cloud-init clean --logs --seed
-  # machine-id won't reset with cloud-init prior to 23.1 if deleted
-  truncate -s0 /etc/machine-id /var/lib/dbus/machine-id
+  cloud-init clean --logs --seed --machine-id
 
 # RedHat
 ## Registering with RedHat

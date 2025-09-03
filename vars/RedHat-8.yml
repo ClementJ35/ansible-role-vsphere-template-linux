@@ -1,3 +1,11 @@
 ---
 
 vsphere_template_linux_OS_extra_mkfs_options: -O ^metadata_csum_seed,^orphan_file
+
+# Cleaning script before template
+vsphere_template_linux_cleaning_script: |
+  #!/bin/bash
+  set -o pipefail
+  cloud-init clean --logs --seed
+  # machine-id won't reset with cloud-init prior to 23.1 if deleted
+  truncate -s0 /etc/machine-id /var/lib/dbus/machine-id
