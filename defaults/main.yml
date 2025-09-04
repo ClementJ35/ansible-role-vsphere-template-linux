@@ -29,7 +29,10 @@ vsphere_template_linux_vm_network_mac: "{{ '52:54:00' | community.general.random
 vsphere_template_linux_template_network_dns_servers:
   - 192.168.0.254
 vsphere_template_linux_template_network_search_domain: None
-
+vsphere_template_linux_template_cloud_init_timezone: UTC
+vsphere_template_linux_template_cloud_init_locale: en_US
+vsphere_template_linux_template_cloud_init_keyboard:
+  layout: us
 
 # Configuration cloud-init
 vsphere_template_linux_cloud_init_metadata_network: |
@@ -62,6 +65,10 @@ vsphere_template_linux_users_list:
 ## Could-init userdata
 vsphere_template_linux_cloud_init_userdata: |
   #cloud-config
+  locale: {{ vsphere_template_linux_template_cloud_init_locale }}
+  timezone: {{ vsphere_template_linux_template_cloud_init_timezone }}
+  keyboard:
+    {{ vsphere_template_linux_template_cloud_init_keyboard }}
   ssh_pwauth: false
   fqdn: '{{ vsphere_template_linux_template_fqdn }}'
   hostname: {{ inventory_hostname_short }}

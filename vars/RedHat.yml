@@ -1,6 +1,7 @@
 ---
 
 vsphere_template_linux_OS_extra_packages:
+  - '@Core'
   - grub2-efi-x64
   - shim-x64
   - grub2-tools
@@ -23,14 +24,24 @@ _redhat_dnf_debootstrap_script: |
   {% if vsphere_template_linux_package_http_proxy %}
   export http_proxy={{ vsphere_template_linux_package_http_proxy }}
   {% endif %}
+
   subscription-manager register --org={{ vsphere_template_linux_redhat_org_id }} --activationkey={{ vsphere_template_linux_redhat_activation_key }}
-  dnf --installroot=/mnt --releasever={{vsphere_template_linux_OS_version }} \
-    --forcearch=x86_64 --setopt=fastestmirror=True -y install @Core {{ vsphere_template_linux_OS_extra_packages | join(' ')  }}
+  dnf --installroot=/mnt --releasever={{ vsphere_template_linux_OS_version }} \
+    --forcearch=x86_64 --setopt=fastestmirror=True {{ vsphere_template_linux_OS_extra_dnf_options }} -y install dnf subscription-manager
   subscription-manager remove --all
 
+vsphere_template_linux_OS_extra_dnf_options: ''
+
 vsphere_template_linux_OS_boot_script: |
+  {% if vsphere_template_linux_package_http_proxy %}
+  export http_proxy={{ vsphere_template_linux_package_http_proxy }}
+  {% endif %}
+
+  subscription-manager register --org={{ vsphere_template_linux_redhat_org_id }} --activationkey={{ vsphere_template_linux_redhat_activation_key }}
+  dnf install -y {{ vsphere_template_linux_OS_extra_packages | join(' ') }}
   grub2-mkconfig -o /boot/efi/EFI/redhat/grub.cfg
   touch /.autorelabel
+  subscription-manager remove --all
 
 vsphere_template_linux_OS_extra_mkfs_options: -O ^orphan_file
 

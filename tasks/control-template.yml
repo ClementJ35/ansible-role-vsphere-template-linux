@@ -6,6 +6,8 @@
 
 - name: Block to allow only control task to be played
   when: template_infos is undefined
+  tags:
+    - always
   block:
     - name: Gather info from the template if needed
       community.vmware.vmware_guest_info:
@@ -100,6 +102,8 @@
     state: shutdown-guest
     state_change_timeout: 200
     username: '{{ vsphere_template_linux_vmware_vcenter_username }}'
+  tags:
+    - post-tests
 
 - name: Delete test VM
   delegate_to: localhost
@@ -111,6 +115,8 @@
     name: '{{ _test_name }}'
     state: absent
     state_change_timeout: 200
+  tags:
+    - post-tests
 
 - name: Delete old template
   delegate_to: localhost
