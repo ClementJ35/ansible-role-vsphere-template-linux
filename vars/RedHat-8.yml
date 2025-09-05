@@ -2,6 +2,18 @@
 
 vsphere_template_linux_OS_extra_mkfs_options: -O ^metadata_csum_seed,^orphan_file
 
+# Systemd-resolved is not a separate package in rhel8
+vsphere_template_linux_OS_extra_packages:
+  - '@Core'
+  - grub2-efi-x64
+  - shim-x64
+  - grub2-tools
+  - grub2-common
+  - e2fsprogs
+  - open-vm-tools
+  - cloud-init
+  - kernel
+
 # Cleaning script before template
 vsphere_template_linux_cleaning_script: |
   #!/bin/bash

@@ -162,7 +162,6 @@
   ansible.builtin.shell:
     cmd: '{{ vsphere_template_linux_OS_selinux_repair_script }}'
   tags:
-    - boot-script
     - selinux-repair
   when: vsphere_template_linux_OS_family == 'RedHat'
   register: selinux_repair_logs

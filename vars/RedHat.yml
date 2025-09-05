@@ -37,7 +37,11 @@ vsphere_template_linux_OS_boot_script: |
   {% if vsphere_template_linux_package_http_proxy %}
   export http_proxy={{ vsphere_template_linux_package_http_proxy }}
   {% endif %}
-  ln -s /usr/lib/systemd/resolv.conf /etc/resolv.conf
+
+  if [ ! -f /etc/resolv.conf ]; then
+    ln -s /usr/lib/systemd/resolv.conf /etc/resolv.conf
+  fi
+
   subscription-manager register --org={{ vsphere_template_linux_redhat_org_id }} --activationkey={{ vsphere_template_linux_redhat_activation_key }}
   dnf install -y {{ vsphere_template_linux_OS_extra_packages | join(' ') }}
   grub2-mkconfig -o {{ vsphere_template_linux_OS_grub_cfg_path }}
@@ -48,7 +52,8 @@ vsphere_template_linux_OS_selinux_repair_script: |
   #!/bin/bash
   set -o pipefail
   export PATH=$PATH:/usr/sbin
-  export vmlinuz_path=$(find /mnt/boot -name 'vmlinuz-[^0]*' | sed 's|^/mnt||')
+  export vmlinuz_path=$(find /mnt/boot -name vmlinuz-[^0]* | sed 's|^/mnt||')
+  echo $vmlinuz_path
   arch-chroot /mnt grubby --args=enforcing=0 --update-kernel $vmlinuz_path
   echo '-F' > /mnt/.autorelabel
 
