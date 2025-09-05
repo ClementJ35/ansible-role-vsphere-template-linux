@@ -13,6 +13,7 @@ vsphere_template_linux_OS_extra_packages:
   - open-vm-tools
   - cloud-init
   - kernel
+  - python3
 
 # Cleaning script before template
 vsphere_template_linux_cleaning_script: |
