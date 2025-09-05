@@ -163,7 +163,9 @@
     cmd: '{{ vsphere_template_linux_OS_selinux_repair_script }}'
   tags:
     - boot-script
+    - selinux-repair
   when: vsphere_template_linux_OS_family == 'RedHat'
+  register: selinux_repair_logs
 
 - name: Reboot VM once
   delegate_to: localhost
@@ -192,6 +194,7 @@
     cmd: '{{ vsphere_template_linux_OS_selinux_re_enforce_script }}'
   tags:
     - boot-script
+    - selinux-permissive-delete
   when: 
     - vsphere_template_linux_OS_family == 'RedHat'
     - not vsphere_template_linux_redhat_selinux_permissive

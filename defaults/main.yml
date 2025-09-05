@@ -101,7 +101,8 @@ vsphere_template_linux_cloud_init_userdata: |
 ## Default to a Debian13, customize per inventory machine
 vsphere_template_linux_OS_family: Debian
 vsphere_template_linux_OS_version: trixie
-vsphere_template_linux_package_http_proxy: None
+## Proxy, use full url as http://myproxy.example.com:3142
+vsphere_template_linux_package_http_proxy:
 
 
 # Test tasks
@@ -140,4 +141,4 @@ vsphere_template_linux_redhat_org_id: MY ORG ID
 vsphere_template_linux_redhat_activation_key: myActivationKey
 
 ## SELinux leave boot args to permissive
-vsphere_template_linux_redhat_selinux_permissive: true
+vsphere_template_linux_redhat_selinux_permissive: false

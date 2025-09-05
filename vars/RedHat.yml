@@ -48,8 +48,9 @@ vsphere_template_linux_OS_selinux_repair_script: |
   #!/bin/bash
   set -o pipefail
   export PATH=$PATH:/usr/sbin
-  grubby --args=enforcing=0 --update-kernel $(find /boot -name vmlinuz-[^0]*)
-  echo '-F' > /.autorelabel
+  export vmlinuz_path=$(find /mnt/boot -name 'vmlinuz-[^0]*' | sed 's|^/mnt||')
+  arch-chroot /mnt grubby --args=enforcing=0 --update-kernel $vmlinuz_path
+  echo '-F' > /mnt/.autorelabel
 
 vsphere_template_linux_OS_selinux_re_enforce_script: |
   #!/bin/bash
