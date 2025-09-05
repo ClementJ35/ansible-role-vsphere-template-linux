@@ -138,3 +138,6 @@ vsphere_template_linux_cleaning_script: |
 ## Registering with RedHat
 vsphere_template_linux_redhat_org_id: MY ORG ID
 vsphere_template_linux_redhat_activation_key: myActivationKey
+
+## SELinux leave boot args to permissive
+vsphere_template_linux_redhat_selinux_permissive: true

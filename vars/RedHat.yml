@@ -10,6 +10,7 @@ vsphere_template_linux_OS_extra_packages:
   - open-vm-tools
   - cloud-init
   - kernel
+  - systemd-resolved
 
 vsphere_template_linux_OS_deboostrap_script: |
   {% if vsphere_template_linux_package_http_proxy %}
@@ -18,17 +19,17 @@ vsphere_template_linux_OS_deboostrap_script: |
   echo '{{ _redhat_dnf_debootstrap_script }}' > /mnt/debootstrap-script.sh
   chmod +x /mnt/debootstrap-script.sh
   systemctl start docker
-  docker run --volume /mnt:/mnt redhat/ubi{{ vsphere_template_linux_OS_version }} bash -c /mnt/debootstrap-script.sh
+  docker run -v /mnt:/mnt -h bootstrap-container redhat/ubi{{ vsphere_template_linux_OS_version }} bash -c /mnt/debootstrap-script.sh
+  rm /mnt/debootstrap-script.sh
 
 _redhat_dnf_debootstrap_script: |
   {% if vsphere_template_linux_package_http_proxy %}
   export http_proxy={{ vsphere_template_linux_package_http_proxy }}
   {% endif %}
-
   subscription-manager register --org={{ vsphere_template_linux_redhat_org_id }} --activationkey={{ vsphere_template_linux_redhat_activation_key }}
   dnf --installroot=/mnt --releasever={{ vsphere_template_linux_OS_version }} \
     --forcearch=x86_64 --setopt=fastestmirror=True {{ vsphere_template_linux_OS_extra_dnf_options }} -y install dnf subscription-manager
-  subscription-manager remove --all
+  subscription-manager unregister
 
 vsphere_template_linux_OS_extra_dnf_options: ''
 
@@ -36,13 +37,26 @@ vsphere_template_linux_OS_boot_script: |
   {% if vsphere_template_linux_package_http_proxy %}
   export http_proxy={{ vsphere_template_linux_package_http_proxy }}
   {% endif %}
-
+  ln -s /usr/lib/systemd/resolv.conf /etc/resolv.conf
   subscription-manager register --org={{ vsphere_template_linux_redhat_org_id }} --activationkey={{ vsphere_template_linux_redhat_activation_key }}
   dnf install -y {{ vsphere_template_linux_OS_extra_packages | join(' ') }}
-  grub2-mkconfig -o /boot/efi/EFI/redhat/grub.cfg
-  touch /.autorelabel
-  subscription-manager remove --all
+  grub2-mkconfig -o {{ vsphere_template_linux_OS_grub_cfg_path }}
+  systemctl enable systemd-resolved
+  subscription-manager unregister
 
+vsphere_template_linux_OS_selinux_repair_script: |
+  #!/bin/bash
+  set -o pipefail
+  export PATH=$PATH:/usr/sbin
+  grubby --args=enforcing=0 --update-kernel $(find /boot -name vmlinuz-[^0]*)
+  echo '-F' > /.autorelabel
+
+vsphere_template_linux_OS_selinux_re_enforce_script: |
+  #!/bin/bash
+  set -o pipefail
+  grubby --remove-args=enforcing=0 --update-kernel $(find /boot -name vmlinuz-[^0]*)
+
+vsphere_template_linux_OS_grub_cfg_path: /boot/efi/EFI/redhat/grub.cfg
 vsphere_template_linux_OS_extra_mkfs_options: -O ^orphan_file
 
 vsphere_template_linux_archlinux_pkg_install: docker

@@ -80,22 +80,6 @@
   tags:
     - creation
 
-- name: Transfer partionning scheme file for EFI
-  ansible.builtin.copy:
-    content: |
-      label: gpt
-      device: /dev/sda
-      unit: sectors
-      first-lba: 2048
-      last-lba: 1023966
-      sector-size: 512
-
-      /dev/sda1 : start=        2048, size=     1019904, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B
-    mode: '0755'
-    dest: /tmp/sfdisk.sda
-  tags:
-    - partitioning
-
 - name: Ignore kernel related packages
   community.general.ini_file:
     path: /etc/pacman.conf
@@ -118,6 +102,22 @@
     - pacman -S {{ vsphere_template_linux_archlinux_pkg_install }} --noconfirm
   tags:
     - dependencies
+
+- name: Transfer partionning scheme file for EFI
+  ansible.builtin.copy:
+    content: |
+      label: gpt
+      device: /dev/sda
+      unit: sectors
+      first-lba: 2048
+      last-lba: 1023966
+      sector-size: 512
+
+      /dev/sda1 : start=        2048, size=     1019904, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B
+    mode: '0755'
+    dest: /tmp/sfdisk.sda
+  tags:
+    - partitioning
 
 - name: Execute partitioning script
   ansible.builtin.shell:
@@ -145,6 +145,7 @@
     dest: /mnt/root/script-boot-config.sh
   tags:
     - transfer-boot-script
+    - boot-script
 
 - name: Configure boot
   ansible.builtin.shell:
@@ -156,6 +157,13 @@
   tags:
     - boot-script
   register: debug
+
+- name: RedHat | Permissive SELinux & repair secon at next boot
+  ansible.builtin.shell:
+    cmd: '{{ vsphere_template_linux_OS_selinux_repair_script }}'
+  tags:
+    - boot-script
+  when: vsphere_template_linux_OS_family == 'RedHat'
 
 - name: Reboot VM once
   delegate_to: localhost
@@ -178,6 +186,15 @@
     delay: 10
   tags:
     - creation-wait
+
+- name: RedHat | Delete SELinux permissive boot args
+  ansible.builtin.shell:
+    cmd: '{{ vsphere_template_linux_OS_selinux_re_enforce_script }}'
+  tags:
+    - boot-script
+  when: 
+    - vsphere_template_linux_OS_family == 'RedHat'
+    - not vsphere_template_linux_redhat_selinux_permissive
 
 - name: Execute cleaning script inside OS before templating
   ansible.builtin.shell:

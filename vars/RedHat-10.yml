@@ -1,4 +1,2 @@
 ---
-
-# grub2-common is pulled with Core and fail
-vsphere_template_linux_OS_extra_dnf_options: --exclude grub2-common --exclude grubby
+vsphere_template_linux_OS_grub_cfg_path: /boot/efi/grub.cfg
