@@ -77,8 +77,7 @@ vsphere_template_linux_cloud_init_userdata: |
   chpasswd:
     users:
       - name: root
-        type: text
-        password: defaultone
+        type: RANDOM
 
   users:
   {% for user in vsphere_template_linux_users_list %}
