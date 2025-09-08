@@ -37,3 +37,5 @@ vsphere_template_linux_archlinux_pkg_install: debootstrap debian-archive-keyring
 vsphere_template_linux_guestid:
   trixie: debian12_64Guest
   bookworm: debian12_64Guest
+
+vsphere_template_linux_OS_extra_mkfs_options: ''

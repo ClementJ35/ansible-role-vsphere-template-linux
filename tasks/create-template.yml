@@ -8,7 +8,7 @@
 - name: Load version specific vars
   ansible.builtin.include_vars:
     file: '{{ vsphere_template_linux_OS_family }}-{{ vsphere_template_linux_OS_version }}.yml'
-  when: vsphere_template_linux_OS_version in [8,10]
+  when: vsphere_template_linux_OS_version in [8,10,bookworm]
   tags:
     - always
 
@@ -201,6 +201,7 @@
 - name: Execute cleaning script inside OS before templating
   ansible.builtin.shell:
     cmd: '{{ vsphere_template_linux_cleaning_script }}'
+    executable: /bin/bash
   tags:
     - cleaning-script
 
