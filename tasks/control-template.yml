@@ -3,8 +3,10 @@
 - name: Create dedicated MAC for this VM
   ansible.builtin.set_fact:
     vsphere_template_linux_vm_network_mac: '{{ "52:54:00" | community.general.random_mac(seed=_test_name) }}'
+  tags:
+    - always
 
-- name: Block to allow only control task to be played
+- name: Block to allow playing only control-template.yml
   when: template_infos is undefined
   tags:
     - always
