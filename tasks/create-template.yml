@@ -8,7 +8,7 @@
 - name: Load version specific vars
   ansible.builtin.include_vars:
     file: '{{ vsphere_template_linux_OS_family }}-{{ vsphere_template_linux_OS_version }}.yml'
-  when: vsphere_template_linux_OS_version in [8,10,bookworm]
+  when: vsphere_template_linux_OS_version in [8,10,'bookworm']
   tags:
     - always
 
