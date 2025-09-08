@@ -103,17 +103,9 @@
   tags:
     - dependencies
 
-- name: Transfer partionning scheme file for EFI
+- name: Transfer sda partioning scheme file for EFI
   ansible.builtin.copy:
-    content: |
-      label: gpt
-      device: /dev/sda
-      unit: sectors
-      first-lba: 2048
-      last-lba: 1023966
-      sector-size: 512
-
-      /dev/sda1 : start=        2048, size=     1019904, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B
+    content: '{{ vsphere_template_linux_sda_partition_sfdisk }}'
     mode: '0755'
     dest: /tmp/sfdisk.sda
   tags:
