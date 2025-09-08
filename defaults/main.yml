@@ -30,7 +30,7 @@ vsphere_template_linux_template_network_dns_servers:
   - 192.168.0.254
 vsphere_template_linux_template_network_search_domain: None
 vsphere_template_linux_template_cloud_init_timezone: UTC
-vsphere_template_linux_template_cloud_init_locale: en_US
+vsphere_template_linux_template_cloud_init_locale: en_US.UTF-8 UTF-8
 vsphere_template_linux_template_cloud_init_keyboard:
   layout: us
 
