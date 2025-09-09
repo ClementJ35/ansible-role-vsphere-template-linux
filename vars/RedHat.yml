@@ -1,5 +1,7 @@
 ---
 
+vsphere_template_linux_OS_family: RedHat
+
 vsphere_template_linux_OS_extra_packages:
   - '@Core'
   - grub2-efi-x64

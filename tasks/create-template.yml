@@ -1,9 +1,17 @@
 ---
-- name: Load OS specific vars
+- name: Load debian family specific vars
   ansible.builtin.include_vars:
-    file: '{{ vsphere_template_linux_OS_family }}.yml'
+    file: Debian.yml
   tags:
     - always
+  when: vsphere_template_linux_OS_version in ['trixie','bookworm']
+
+- name: Load RedHat family specific vars
+  ansible.builtin.include_vars:
+    file: RedHat.yml
+  tags:
+    - always
+  when: vsphere_template_linux_OS_version in [8,9,10]
 
 - name: Load version specific vars
   ansible.builtin.include_vars:

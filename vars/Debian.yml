@@ -1,5 +1,7 @@
 ---
 
+vsphere_template_linux_OS_family: Debian
+
 vsphere_template_linux_OS_extra_packages:
   - open-vm-tools
   - efibootmgr

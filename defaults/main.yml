@@ -98,8 +98,8 @@ vsphere_template_linux_cloud_init_userdata: |
 
 # Template definition
 ## Default to a Debian13, customize per inventory machine
-vsphere_template_linux_OS_family: Debian
 vsphere_template_linux_OS_version: trixie
+
 ## Proxy, use full url as http://myproxy.example.com:3142
 vsphere_template_linux_package_http_proxy:
 
