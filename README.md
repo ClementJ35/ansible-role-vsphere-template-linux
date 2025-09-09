@@ -1,31 +1,79 @@
-Role Name
+rennesmetropole.vsphere_template_linux
 =========
 
-A brief description of the role goes here.
+This role intend to create vsphere virtual machines templates with linux inside. RedHat and Debian are actually supported.
 
 Requirements
 ------------
 
-Any pre-requisites that may not be covered by Ansible itself or the role should be mentioned here. For instance, if the role uses the EC2 module, it may be a good idea to mention in this section that the boto package is required.
+You will need the ansible collection :
 
-Role Variables
---------------
+- [community.vmware](https://docs.ansible.com/ansible/latest/collections/community/vmware/index.html)
 
-A description of the settable variables for this role should go here, including any variables that are in defaults/main.yml, vars/main.yml, and any variables that can/should be set via parameters to the role. Any variables that are read from other roles and/or the global scope (ie. hostvars, group vars, etc.) should be mentioned here as well.
+Example Inventory
+-----------------
 
-Dependencies
-------------
+[templates_linux:children]
+templates_debian
+templates_redhat
 
-A list of other roles hosted on Galaxy should go here, plus any details in regards to parameters that may need to be set for other roles, or variables that are used from other roles.
+[templates_debian]
+debian12-template   vsphere_template_linux_OS_version=bookworm
+debian13-template   vsphere_template_linux_OS_version=trixie
+
+[templates_redhat]
+redhat10-template    vsphere_template_linux_OS_version=10
+redhat9-template    vsphere_template_linux_OS_version=9
+redhat8-template    vsphere_template_linux_OS_version=8
 
 Example Playbook
 ----------------
 
-Including an example of how to use your role (for instance, with variables passed in as parameters) is always nice for users too:
+- name: Template creation
+  hosts: templates_linux
+  gather_facts: false
+  become: true
+  serial:
+  - 1
 
-    - hosts: servers
-      roles:
-         - { role: username.rolename, x: 42 }
+  vars_files:
+  - '{{ inventory_dir }}/../common/user_vars/infra_systeme.yml'
+
+  tasks:
+  - name: Import du rôle de creation
+    ansible.builtin.import_role:
+      name: rennesmetropole.vsphere_template_linux
+
+[TODO]
+
+A playbook for provisionning from a created template.
+
+Role Variables
+--------------
+
+Many variables can be changed to control how this roles behave.
+You must look at the [defaults](defaults/main.yml) file before using it.
+
+It should be self-explanatory. However, here are some extra explanations :
+
+- You must set in your inventory `vsphere_template_linux_OS_version` as it can't guess it alone. It is directly used by debootstrap tools, so naming convention comes by it:
+
+  - Debian: you must use plain text version name: trixie, bookworm.
+  - RedHat: you must use major number version : 8, 9, 10.
+
+- Many variables are full content script, copied and executed as is. You shouldn't modify it if you don't really know why you are doing it.
+- MAC Address aren't random. It's generated from a seed and it use the inventory_hostname. It can lead to strange behavior when you are reusing the same names.
+- It uses cloud-init, systemd-networkd and systemd-resolved. It is bind to version shipped in distribution still maintained (without Debian extra support).
+- Some variables are specific to cloud-init, notably a list of users injected for SSH access. Example in [defaults](defaults/main.yml#L60).
+- Locales and timezone are defined too, defaults to en_US and UTC. Example in [defaults](defaults/main.yml#L32)
+- RedHat comes with SELinux enforced after installation. Set as permissive with `vsphere_template_linux_redhat_selinux_permissive=true`
+
+See [defaults/main.yml](defaults/main.yml)
+
+Contributions
+-------------
+
+Feel free to raise an issue, contribute, fork, submit PR. No guarantee that we'll be reactive thought.
 
 License
 -------
