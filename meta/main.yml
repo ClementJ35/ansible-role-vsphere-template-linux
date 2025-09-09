@@ -2,7 +2,8 @@ galaxy_info:
   author: ClementJ35
   description: Create template for vSphere with linux RedHat or Debian
   company: Rennes Metropole
-
+  namespace: rennesmetropole
+  role_name: vsphere_template_linux
   license: LGPLv3
 
   min_ansible_version: 2.1
