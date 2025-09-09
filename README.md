@@ -2,6 +2,13 @@ rennesmetropole.vsphere_template_linux
 =========
 
 This role intend to create vsphere virtual machines templates with linux inside. RedHat and Debian are actually supported.
+The partitioning scheme is as follow using paritionless disks for sdb,sdc and sdd:
+
+- sda:
+  - sda1: 512MB, mounted on /boot/efi
+- sdb: 10GB, mounted on /
+- sdc: 15GB, mounted on /var
+- sdd: 2GB, swap
 
 Requirements
 ------------
