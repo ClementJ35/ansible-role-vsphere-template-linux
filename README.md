@@ -13,6 +13,7 @@ You will need the ansible collection :
 Example Inventory
 -----------------
 
+```ini
 [templates_linux:children]
 templates_debian
 templates_redhat
@@ -25,10 +26,12 @@ debian13-template   vsphere_template_linux_OS_version=trixie
 redhat10-template    vsphere_template_linux_OS_version=10
 redhat9-template    vsphere_template_linux_OS_version=9
 redhat8-template    vsphere_template_linux_OS_version=8
+```
 
 Example Playbook
 ----------------
 
+```yaml
 - name: Template creation
   hosts: templates_linux
   gather_facts: false
@@ -43,6 +46,7 @@ Example Playbook
   - name: Import du rôle de creation
     ansible.builtin.import_role:
       name: rennesmetropole.vsphere_template_linux
+```
 
 [TODO]
 
